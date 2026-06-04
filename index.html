@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raziel Chronos - Sistema Operativo de Objetivos</title>
+    <style>
+        :root {
+            --bg-pure: #000000;
+            --bg-card: #101012;
+            --border: #1f1f23;
+            --text-main: #f5f5f7;
+            --text-dim: #86868b;
+            --neutral-wheel: #222226;
+            --accent-warning: #ffb700;
+            --accent-inbox: #3b82f6;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-pure);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .wrapper {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            width: 100%;
+            max-width: 500px;
+            transition: all 0.4s ease;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            font-weight: 700;
+            background: linear-gradient(90deg, #f5f5f7, var(--accent-warning));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+
+        .header-sub {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* RADAR GLOBAL */
+        .radar-canvas {
+            position: relative;
+            width: 360px;
+            height: 360px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 40px rgba(0,0,0,0.5);
+        }
+
+        .radar-center {
+            position: absolute;
+            width: 270px;
+            height: 270px;
+            background-color: var(--bg-pure);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.9);
+            z-index: 10;
+        }
+
+        .pct-display { font-size: 3.5rem; font-weight: 700; letter-spacing: -1px; }
+        .label-display { font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 2px; margin-top: 5px; text-align: center; max-width: 220px; }
+
+        /* SECTORES MENÚ */
+        .sectors-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-sector-wrapper {
+            display: flex;
+            gap: 5px;
+            width: 100%;
+        }
+
+        .btn-sector-trigger {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.85rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-grow: 1;
+            transition: all 0.2s ease;
+        }
+        .btn-sector-trigger:hover { border-color: #444; background-color: #151518; }
+
+        .btn-delete-sector {
+            background-color: #1a1012;
+            border: 1px solid #3a1f22;
+            color: #ff4b82;
+            padding: 0 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .btn-delete-sector:hover { background-color: #2d1519; border-color: #5c272e; }
+
+        .btn-add-global {
+            background: transparent;
+            border: 1px dashed #333;
+            color: var(--text-dim);
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            width: 100%;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn-add-global:hover { border-color: var(--text-dim); color: var(--text-main); }
+
+        /* INTERIOR SECTOR */
+        .sector-view {
+            position: absolute;
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            max-width: 750px;
+            padding: 20px;
+            opacity: 0;
+            transition: all 0.4s ease;
+            transform: translateY(15px);
+        }
+
+        .sector-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+        }
+        .sector-header h2 { font-size: 2rem; text-transform: uppercase; letter-spacing: 1px; }
+        .btn-back { background: transparent; border: 1px solid var(--border); color: var(--text-dim); padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; }
+        .btn-back:hover { border-color: #444; color: var(--text-main); }
+
+        /* AREA INGESTA DUAL */
+        .ingest-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background-color: #0b0b0d;
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .input-raw-text {
+            width: 100%;
+            height: 110px;
+            background-color: var(--bg-pure);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-main);
+            padding: 12px;
+            font-family: inherit;
+            resize: none;
+            font-size: 0.9rem;
+        }
+        .input-raw-text:focus { border-color: #444; outline: none; }
+
+        .ingest-footer {
+            display: flex;
+            gap: 15px;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .file-label {
+            background-color: #16161a;
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .file-label:hover { color: var(--text-main); border-color: #333; }
+        input[type="file"] { display: none; }
+
+        .btn-disolver {
+            background-color: var(--accent-warning);
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+        .btn-disolver:hover { background-color: #ffe066; }
+
+        /* CARPETAS Y OBJETIVOS */
+        .folders-grid { display: flex; flex-direction: column; gap: 20px; width: 100%; }
+
+        .folder-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: left;
+            position: relative;
+        }
+        .folder-card.alertactive { border-color: var(--accent-warning); box-shadow: 0 0 15px rgba(255, 183, 0, 0.08); }
+
+        .folder-card h3 { font-size: 1.3rem; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .btn-delete-folder {
+            background: transparent; border: none; color: #ff4b82; font-size: 0.85rem; cursor: pointer; padding: 5px;
+        }
+
+        .folder-card p { font-size: 0.85rem; color: var(--text-dim); margin-bottom: 20px; }
+
+        .folder-progress-info { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 6px; }
+        .folder-progress-bar { height: 4px; background-color: #1a1a1f; border-radius: 2px; overflow: hidden; margin-bottom: 20px; }
+        .folder-progress-fill { height: 100%; width: 0%; transition: width 0.4s ease; }
+
+        /* CHECKLIST */
+        .checklist { list-style: none; border-top: 1px solid var(--border); padding-top: 15px; }
+        .check-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 0.95rem; }
+        .check-item input[type="checkbox"] {
+            appearance: none; width: 18px; height: 18px; border: 2px solid var(--border); border-radius: 4px; cursor: pointer; position: relative;
+        }
+        .check-item input[type="checkbox"]:checked { background-color: currentColor; border-color: transparent; }
+        .check-item input[type="checkbox"]:checked::after { content: "✓"; position: absolute; color: #000; font-size: 12px; font-weight: bold; top: -2px; left: 3px; }
+        .check-item.done { color: var(--text-dim); text-decoration: line-through; }
+
+        /* PANEL CHRONOS */
+        .chronos-panel {
+            background: rgba(255, 183, 0, 0.02); border: 1px solid rgba(255, 183, 0, 0.08); border-radius: 6px; padding: 12px; margin-top: 15px;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .chronos-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--text-dim); }
+        .chronos-row input { background: #000; border: 1px solid var(--border); color: #fff; padding: 4px; border-radius: 4px; font-family: inherit; }
+
+        .alert-tag { color: var(--accent-warning); font-weight: bold; font-size: 0.8rem; animation: pulse 1.5s infinite; text-transform: uppercase; letter-spacing: 0.5px; }
+        @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+
+        /* ========================================== */
+        /* MODULACIÓN ADICIONAL: INBOX FORENSE (SIDEBAR) */
+        /* ========================================== */
+        
+        .btn-trigger-inbox {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 10px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            z-index: 100;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+        .btn-trigger-inbox:hover { border-color: var(--accent-inbox); }
+
+        .inbox-sidebar {
+            position: fixed;
+            top: 0;
+            left: -320px;
+            width: 320px;
+            height: 100vh;
+            background-color: #0b0b0d;
+            border-right: 1px solid var(--border);
+            box-shadow: 5px 0 30px rgba(0,0,0,0.7);
+            z-index: 200;
+            transition: left 0.3s cubic-bezier(0.1, 0.9, 0.2, 1);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+        }
+        .inbox-sidebar.open { left: 0; }
+
+        .inbox-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .inbox-header h3 { font-size: 1.1rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent-inbox); }
+        .btn-close-inbox { background: transparent; border: none; color: var(--text-dim); font-size: 1.4rem; cursor: pointer; }
+
+        .inbox-input-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .inbox-input {
+            background-color: var(--bg-pure);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 12px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+        .inbox-input:focus { border-color: var(--accent-inbox); outline: none; }
+        
+        .btn-add-inbox {
+            background-color: var(--accent-inbox);
+            color: #fff;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+
+        .inbox-list {
+            list-style: none;
+            overflow-y: auto;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .inbox-item {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .inbox-item p { word-break: break-word; line-height: 1.3; }
+        .btn-delete-inbox { background: transparent; border: none; color: #ff4b82; cursor: pointer; font-size: 0.8rem; padding: 2px 5px; }
+
+        /* Ajuste pantalla móvil para que el botón flotante no estorbe el título principal */
+        @media(max-width: 600px) {
+            body { padding-top: 80px; }
+            .btn-trigger-inbox { width: calc(100% - 40px); text-align: center; justify-content: center; top: 15px; left: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="btn-trigger-inbox" onclick="toggleInbox(true)">📥 Captura Rápida</button>
+
+    <div class="inbox-sidebar" id="inbox-sidebar">
+        <div class="inbox-header">
+            <h3>Bandeja Forense</h3>
+            <button class="btn-close-inbox" onclick="toggleInbox(false)">×</button>
+        </div>
+        <div class="inbox-input-wrapper">
+            <input type="text" class="inbox-input" id="inbox-raw-input" placeholder="Idea volátil o tarea reactiva..." onkeydown="if(event.key === 'Enter') agregarAInbox()">
+            <button class="btn-add-inbox" onclick="agregarAInbox()">Almacenar en Bruto</button>
+        </div>
+        <ul class="inbox-list" id="inbox-items-container"></ul>
+    </div>
+
+    <div class="wrapper" id="main-radar-screen">
+        <header>
+            <h1>Raziel Chronos</h1>
+            <div class="header-sub">Algoritmo de Consciencia y Objetivos</div>
+        </header>
+
+        <div class="radar-canvas" id="radar">
+            <div class="radar-center">
+                <span class="pct-display" id="center-pct">100%</span>
+                <span class="label-display" id="center-label">Energía Disponible</span>
+            </div>
+        </div>
+
+        <div class="sectors-menu" id="sectors-buttons-container"></div>
+        <button class="btn-add-global" onclick="agregarBloque()">+ Instanciar Bloque Vital</button>
+    </div>
+
+    <div class="sector-view" id="sector-screen">
+        <div class="sector-header">
+            <h2 id="sector-title">Sector</h2>
+            <button class="btn-back" onclick="regresarAlRadar()">← Subir al Radar</button>
+        </div>
+        
+        <div class="ingest-container">
+            <textarea class="input-raw-text" id="paste-area" placeholder="Pega aquí el informe o plan de la sesión con Raziel..."></textarea>
+            <div class="ingest-footer">
+                <label class="file-label">
+                    📁 Cargar Fichero (.txt)
+                    <input type="file" id="file-uploader" accept=".txt" onchange="procesarArchivoTexto(event)">
+                </label>
+                <button class="btn-disolver" onclick="disolverTextoIngresado()">Disolver en Objetivos</button>
+            </div>
+        </div>
+
+        <div class="folders-grid" id="folders-container"></div>
+    </div>
+
+    <script>
+        const coloresSectores = ['#00ffcc', '#ff4b82', '#3b82f6', '#ffb700', '#a855f7', '#22c55e'];
+        let bloquesActivos = [];
+        let ideasInbox = [];
+        let sectorActual = null;
+        const radarEl = document.getElementById('radar');
+
+        // FUNCIÓN CLAVE: Guardar estado en el disco del navegador automáticamente
+        function guardarEnMemoria() {
+            localStorage.setItem('RAZIEL_CHRONOS_DATA', JSON.stringify(bloquesActivos));
+            localStorage.setItem('RAZIEL_CHRONOS_INBOX', JSON.stringify(ideasInbox));
+        }
+
+        // FUNCIÓN CLAVE: Recuperar estado al iniciar la app
+        function cargarDesdeMemoria() {
+            const copiaLocal = localStorage.getItem('RAZIEL_CHRONOS_DATA');
+            if (copiaLocal) {
+                bloquesActivos = JSON.parse(copiaLocal);
+            }
+            
+            const copiaInbox = localStorage.getItem('RAZIEL_CHRONOS_INBOX');
+            if (copiaInbox) {
+                ideasInbox = JSON.parse(copiaInbox);
+            }
+            
+            recalcularRadar();
+            renderizarInbox();
+        }
+
+        // CONTROL SIDEBAR
+        function toggleInbox(open) {
+            const sidebar = document.getElementById('inbox-sidebar');
+            if(open) sidebar.classList.add('open');
+            else sidebar.classList.remove('open');
+        }
+
+        function agregarAInbox() {
+            const input = document.getElementById('inbox-raw-input');
+            const texto = input.value.trim();
+            if(!texto) return;
+            
+            ideasInbox.push(texto);
+            input.value = '';
+            guardarEnMemoria();
+            renderizarInbox();
+        }
+
+        function eliminarDeInbox(idx) {
+            ideasInbox.splice(idx, 1);
+            guardarEnMemoria();
+            renderizarInbox();
+        }
+
+        function renderizarInbox() {
+            const container = document.getElementById('inbox-items-container');
+            container.innerHTML = '';
+            
+            if(ideasInbox.length === 0) {
+                container.innerHTML = `<li style="color:var(--text-dim); font-size:0.8rem; text-align:center; padding:20px;">Ninguna idea en bruto retenida. Limpio.</li>`;
+                return;
+            }
+
+            ideasInbox.forEach((item, idx) => {
+                const li = document.createElement('li');
+                li.className = 'inbox-item';
+                li.innerHTML = `
+                    <p>${item}</p>
+                    <button class="btn-delete-inbox" onclick="eliminarDeInbox(${idx})">×</button>
+                `;
+                container.appendChild(li);
+            });
+        }
+
+        function agregarBloque() {
+            const nombre = prompt("Asigna el nombre del Bloque Vital (Ej: Inversiones, El Guia Interior):");
+            if (!nombre || !nombre.trim()) return;
+            
+            const colorAsignado = coloresSectores[bloquesActivos.length % coloresSectores.length];
+            bloquesActivos.push({ 
+                nombre: nombre.trim(), 
+                color: colorAsignado, 
+                carpetas: [], 
+                alertaActiva: false 
+            });
+            guardarEnMemoria();
+            recalcularRadar();
+        }
+
+        function eliminarBloque(idx, e) {
+            e.stopPropagation(); 
+            if (confirm(`¿Seguro que deseas disolver permanentemente el bloque "${bloquesActivos[idx].nombre}" y todas sus carpetas?`)) {
+                bloquesActivos.splice(idx, 1);
+                guardarEnMemoria();
+                recalcularRadar();
+            }
+        }
+
+        function recalcularRadar() {
+            const containerBotones = document.getElementById('sectors-buttons-container');
+            containerBotones.innerHTML = '';
+            
+            if (bloquesActivos.length === 0) {
+                document.getElementById('center-pct').innerText = "100%";
+                document.getElementById('center-label').innerText = "Energía Disponible";
+                document.getElementById('center-label').style.color = "var(--text-dim)";
+                radarEl.style.background = `conic-gradient(var(--neutral-wheel) 0% 100%)`;
+                return;
+            }
+            
+            let tieneAlertasGlobal = false;
+            let sumaProgresos = 0;
+            let totalCarpetas = 0;
+
+            bloquesActivos.forEach((b, idx) => {
+                b.alertaActiva = false;
+                let sumaSector = 0;
+                
+                if(b.carpetas && b.carpetas.length > 0) {
+                    b.carpetas.forEach(c => {
+                        sumaProgresos += c.progreso;
+                        sumaSector += c.progreso;
+                        totalCarpetas++;
+                        
+                        if (c.fechaLimite) {
+                            const hoy = new Date("2026-06-02");
+                            const limite = new Date(c.fechaLimite);
+                            const diffTime = limite - hoy;
+                            const diasRestantes = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                            if (diasRestantes <= parseInt(c.margenAlerta || 3)) {
+                                b.alertaActiva = true;
+                                tieneAlertasGlobal = true;
+                            }
+                        }
+                    });
+                }
+
+                const promedioSector = b.carpetas.length > 0 ? Math.round(sumaSector / b.carpetas.length) : 0;
+                
+                const wrapper = document.createElement('div');
+                wrapper.className = 'btn-sector-wrapper';
+                
+                const boton = document.createElement('button');
+                boton.className = 'btn-sector-trigger';
+                boton.style.borderLeft = `4px solid ${b.alertaActiva ? 'var(--accent-warning)' : b.color}`;
+                boton.innerHTML = `
+                    <span>${b.nombre} ${b.alertaActiva ? '⚠️' : ''}</span>
+                    <span style="color: var(--text-dim); font-size:0.75rem;">${promedioSector}% COMPLETADO</span>
+                `;
+                boton.onclick = () => {
+                    sectorActual = bloquesActivos[idx];
+                    viajarASector();
+                };
+
+                const btnBorrar = document.createElement('button');
+                btnBorrar.className = 'btn-delete-sector';
+                btnBorrar.innerText = '×';
+                btnBorrar.onclick = (event) => eliminarBloque(idx, event);
+
+                wrapper.appendChild(boton);
+                wrapper.appendChild(btnBorrar);
+                containerBotones.appendChild(wrapper);
+            });
+
+            const promedioGlobal = totalCarpetas > 0 ? Math.round(sumaProgresos / totalCarpetas) : 0;
+            
+            if (tieneAlertasGlobal) {
+                document.getElementById('center-pct').innerText = "⚠️";
+                document.getElementById('center-label').innerText = "Atención crítica en la línea temporal";
+                document.getElementById('center-label').style.color = "var(--accent-warning)";
+            } else {
+                document.getElementById('center-pct').innerText = promedioGlobal > 0 ? `${promedioGlobal}%` : `${Math.round(100 / bloquesActivos.length)}%`;
+                document.getElementById('center-label').innerText = promedioGlobal > 0 ? "Progreso General Real" : "Distribución de Energía";
+                document.getElementById('center-label').style.color = "var(--text-dim)";
+            }
+
+            let gradienteString = "conic-gradient(";
+            let acumulado = 0;
+            const porcion = 100 / bloquesActivos.length;
+
+            bloquesActivos.forEach((bloque, index) => {
+                const inicio = acumulado;
+                const fin = acumulado + porcion;
+                acumulado = fin;
+                const colorRender = bloque.alertaActiva ? "var(--accent-warning)" : bloque.color;
+                gradienteString += `${colorRender} ${inicio}% ${fin}%`;
+                if (index < bloquesActivos.length - 1) gradienteString += ", ";
+            });
+            radarEl.style.background = gradienteString + ")";
+        }
+
+        function viajarASector() {
+            document.getElementById('main-radar-screen').style.display = "none";
+            const screenSector = document.getElementById('sector-screen');
+            screenSector.style.display = "flex";
+            const title = document.getElementById('sector-title');
+            title.innerText = sectorActual.nombre;
+            title.style.color = sectorActual.color;
+            document.getElementById('paste-area').value = "";
+            renderizerCarpetas();
+            setTimeout(() => { screenSector.style.opacity = "1"; screenSector.style.transform = "translateY(0)"; }, 50);
+        }
+
+        function renderizerCarpetas() {
+            const container = document.getElementById('folders-container');
+            container.innerHTML = '';
+            if (!sectorActual.carpetas || sectorActual.carpetas.length === 0) {
+                container.innerHTML = `<p style="color: var(--text-dim); padding:20px; text-align:center;">No hay información disuelta. Inyecta texto para estructurar la cuarta capa (Acción).</p>`;
+                return;
+            }
+
+            sectorActual.carpetas.forEach((carpeta, cIdx) => {
+                const card = document.createElement('div');
+                card.className = 'folder-card';
+                
+                let alertaChronosHTML = '';
+                if (carpeta.fechaLimite) {
+                    const hoy = new Date("2026-06-02");
+                    const limite = new Date(carpeta.fechaLimite);
+                    const diffTime = limite - hoy;
+                    const dias = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    if (dias <= parseInt(carpeta.margenAlerta || 3)) {
+                        card.classList.add('alertactive');
+                        alertaChronosHTML = `<span class="alert-tag">⚠️ Chronos: Faltan ${dias} días</span>`;
+                    }
+                }
+
+                let checklistHTML = '<ul class="checklist">';
+                carpeta.pasos.forEach((paso, pIdx) => {
+                    const isDone = paso.done ? 'class="check-item done"' : 'class="check-item"';
+                    const isChecked = paso.done ? 'checked' : '';
+                    checklistHTML += `
+                        <li ${isDone} style="color: ${sectorActual.color}">
+                            <input type="checkbox" ${isChecked} onclick="alternarPaso(${cIdx}, ${pIdx}, this)">
+                            <span style="color: var(--text-main)">${paso.texto}</span>
+                        </li>`;
+                });
+                checklistHTML += '</ul>';
+
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+                        <h3 style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+                            <span>${carpeta.titulo}</span>
+                            <button class="btn-delete-folder" onclick="eliminarCarpeta(${cIdx})">Eliminar</button>
+                        </h3>
+                        ${alertaChronosHTML}
+                    </div>
+                    <p>${carpeta.meta}</p>
+                    <div class="folder-progress-info"><span>Progreso Mapeado</span><span>${carpeta.progreso}%</span></div>
+                    <div class="folder-progress-bar"><div class="folder-progress-fill" style="width: ${carpeta.progreso}%; background-color: ${sectorActual.color};"></div></div>
+                    
+                    ${checklistHTML}
+
+                    <div class="chronos-panel">
+                        <div class="chronos-row">
+                            <span>Vigilancia Chronos (Fecha):</span>
+                            <input type="date" value="${carpeta.fechaLimite || ''}" onchange="cambiarFechaChronos(${cIdx}, this.value)">
+                        </div>
+                        <div class="chronos-row">
+                            <span>Margen de Advertencia (Días):</span>
+                            <input type="number" min="1" max="30" value="${carpeta.margenAlerta || 3}" style="width:55px;" onchange="cambiarMargenChronos(${cIdx}, this.value)">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function alternarPaso(cIdx, pIdx, checkboxEl) {
+            const carpeta = sectorActual.carpetas[cIdx];
+            carpeta.pasos[pIdx].done = checkboxEl.checked;
+            carpeta.progreso = Math.round((carpeta.pasos.filter(p => p.done).length / carpeta.pasos.length) * 100);
+            guardarEnMemoria();
+            renderizerCarpetas();
+        }
+
+        function eliminarCarpeta(cIdx) {
+            if(confirm("¿Seguro que quieres eliminar esta carpeta de objetivos?")) {
+                sectorActual.carpetas.splice(cIdx, 1);
+                guardarEnMemoria();
+                renderizerCarpetas();
+            }
+        }
+
+        function cambiarFechaChronos(cIdx, valor) { 
+            sectorActual.carpetas[cIdx].fechaLimite = valor; 
+            guardarEnMemoria(); 
+            recalcularRadar(); 
+            renderizerCarpetas(); 
+        }
+        
+        function cambiarMargenChronos(cIdx, valor) { 
+            sectorActual.carpetas[cIdx].margenAlerta = valor; 
+            guardarEnMemoria(); 
+            recalcularRadar(); 
+            renderizerCarpetas(); 
+        }
+
+        function disolverTextoIngresado() {
+            const texto = document.getElementById('paste-area').value;
+            if(!texto || !texto.trim()) return alert("El área de texto está vacía.");
+            parsearEstructuraRaziel(texto);
+        }
+
+        function procesarArchivoTexto(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) { parsearEstructuraRaziel(e.target.result); };
+            reader.readAsText(file);
+        }
+
+        function parsearEstructuraRaziel(texto) {
+            const lineas = texto.split('\n');
+            let titulo = "Objetivo Disuelto"; 
+            let meta = "Sin meta definida en el documento"; 
+            let pasos = [];
+
+            lineas.forEach(linea => {
+                const l = linea.trim();
+                if (l.toUpperCase().startsWith("OBJETIVO:")) {
+                    titulo = l.substring(9).trim();
+                } else if (l.toUpperCase().startsWith("META:")) {
+                    meta = l.substring(5).trim();
+                } else if (l.match(/^\d+\./)) {
+                    const textoPaso = l.replace(/^\d+\.\s*/, '').trim();
+                    if(textoPaso) pasos.push({ texto: textoPaso, done: false });
+                }
+            });
+
+            if(pasos.length > 0) {
+                if(!sectorActual.carpetas) sectorActual.carpetas = [];
+                sectorActual.carpetas.push({ 
+                    titulo: titulo, 
+                    meta: meta, 
+                    progreso: 0, 
+                    pasos: pasos, 
+                    fechaLimite: null, 
+                    margenAlerta: 3 
+                });
+                document.getElementById('paste-area').value = "";
+                guardarEnMemoria();
+                renderizerCarpetas();
+            } else {
+                alert("El motor no encontró líneas numeradas (1. , 2. ) para la cuarta capa (Movimiento Físico).");
+            }
+        }
+
+        function regresarAlRadar() {
+            document.getElementById('sector-screen').style.display = "none";
+            document.getElementById('main-radar-screen').style.display = "flex";
+            recalcularRadar();
+        }
+
+        window.onload = cargarDesdeMemoria;
+    </script>
+</body>
+</html>
